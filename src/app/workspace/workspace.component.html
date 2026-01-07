@@ -1,0 +1,363 @@
+<!-- HEADER -->
+<header class="header">
+  <nav class="navbar">
+    <a routerLink="/" class="logo">
+      <img src="https://i.pinimg.com/736x/fd/30/ee/fd30ee9c0dfecb23afcac48fe33ef68e.jpg" alt="Logo" class="logo-icon">
+      <h1>Petites Annonces</h1>
+    </a>
+    <div class="user-menu">
+      <div class="user-info">
+        <div class="avatar">{{ getInitials(user.nom) }}</div>
+        <div class="user-details">
+          <div class="user-name">{{ user.nom }}</div>
+          <div class="user-email">{{ user.email }}</div>
+        </div>
+      </div>
+      <button class="btn btn-logout" (click)="logout()">
+        <img src="https://cdn-icons-png.flaticon.com/512/1828/1828490.png" alt="Logout" class="btn-icon">
+        <span>Déconnexion</span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<!-- MAIN CONTAINER -->
+<div class="main-container">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <h3>Menu</h3>
+    <ul class="menu-list">
+      <li class="menu-item" [class.active]="currentSection === 'dashboard'" (click)="showSection('dashboard')">
+        <span class="menu-icon">📊</span>
+        <span>Tableau de bord</span>
+      </li>
+      <li class="menu-item" [class.active]="currentSection === 'annonces'" (click)="showSection('annonces')">
+        <span class="menu-icon">📝</span>
+        <span>Mes annonces</span>
+        <span class="menu-badge">{{ stats.total }}</span>
+      </li>
+      <li class="menu-item" [class.active]="currentSection === 'profil'" (click)="showSection('profil')">
+        <span class="menu-icon">👤</span>
+        <span>Mon profil</span>
+      </li>
+      <li class="menu-item" (click)="createAnnonce()">
+        <span class="menu-icon">➕</span>
+        <span>Créer une annonce</span>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- CONTENT AREA -->
+  <main class="content-area">
+    <!-- Alert -->
+    <div *ngIf="showAlert" 
+         class="alert" 
+         [class.success]="alertType === 'success'"
+         [class.error]="alertType === 'error'"
+         [class.warning]="alertType === 'warning'"
+         [class.info]="alertType === 'info'"
+         [class.animate-slide-out]="!showAlert">
+      <img *ngIf="alertType === 'success'" 
+           src="https://cdn-icons-png.flaticon.com/512/5610/5610944.png" 
+           alt="Success" 
+           class="alert-icon">
+      <img *ngIf="alertType === 'error'" 
+           src="https://cdn-icons-png.flaticon.com/512/6659/6659895.png" 
+           alt="Error" 
+           class="alert-icon">
+      <img *ngIf="alertType === 'warning'" 
+           src="https://cdn-icons-png.flaticon.com/512/5610/5610944.png" 
+           alt="Warning" 
+           class="alert-icon">
+      <img *ngIf="alertType === 'info'" 
+           src="https://cdn-icons-png.flaticon.com/512/471/471662.png" 
+           alt="Info" 
+           class="alert-icon">
+      <span>{{ alertMessage }}</span>
+    </div>
+
+    <!-- DASHBOARD SECTION -->
+    <div *ngIf="currentSection === 'dashboard'" class="section">
+      <div class="content-header">
+        <h2 class="content-title">Tableau de bord</h2>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card primary">
+          <div class="stat-icon">📊</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.total }}</div>
+            <div class="stat-label">Total des annonces</div>
+          </div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-icon">✅</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.active }}</div>
+            <div class="stat-label">Annonces actives</div>
+          </div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-icon">👁️</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.views }}</div>
+            <div class="stat-label">Vues totales</div>
+          </div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-icon">⏸️</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ stats.inactive }}</div>
+            <div class="stat-label">Annonces inactives</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-actions">
+        <h3>Actions rapides</h3>
+        <div class="action-buttons">
+          <button class="action-btn" (click)="createAnnonce()">
+            <div class="action-icon">➕</div>
+            <div>Créer une annonce</div>
+          </button>
+          <button class="action-btn" (click)="showSection('annonces')">
+            <div class="action-icon">📝</div>
+            <div>Voir mes annonces</div>
+          </button>
+          <button class="action-btn" (click)="showSection('profil')">
+            <div class="action-icon">👤</div>
+            <div>Modifier mon profil</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Annonces -->
+      <div class="recent-section">
+        <h3>Annonces récentes</h3>
+        
+        <div *ngIf="recentAnnonces.length === 0 && !isLoading" class="empty-message">
+          <p>Aucune annonce récente</p>
+        </div>
+
+        <div *ngIf="isLoading" class="loading-grid">
+          <div class="skeleton-card" *ngFor="let item of [1,2,3]"></div>
+        </div>
+
+        <div class="annonces-grid" *ngIf="recentAnnonces.length > 0 && !isLoading">
+          <div class="annonce-card" *ngFor="let annonce of recentAnnonces">
+            <div class="annonce-image">
+              <img *ngIf="annonce.images?.length" [src]="annonce.images[0]" [alt]="annonce.titre">
+              <div *ngIf="!annonce.images?.length" class="no-image">📷</div>
+            </div>
+            <div class="annonce-info">
+              <div class="annonce-header">
+                <h3 class="annonce-title">{{ annonce.titre }}</h3>
+                <span class="badge badge-success">Récente</span>
+              </div>
+              <p class="annonce-description">{{ annonce.description.substring(0, 100) }}...</p>
+              <div class="annonce-meta">
+                <span>{{ getTypeIcon(annonce.type) }} {{ getTypeLabel(annonce.type) }}</span>
+                <span>📅 {{ formatDate(annonce.date || '') }}</span>
+                <span *ngIf="annonce.prix">💰 {{ formatPrice(annonce.prix) }}</span>
+              </div>
+            </div>
+            <div class="annonce-actions">
+              <button class="btn btn-sm btn-secondary" (click)="viewAnnonce(annonce.id!)">
+                👁️ Voir
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANNONCES SECTION -->
+    <div *ngIf="currentSection === 'annonces'" class="section">
+      <div class="content-header">
+        <h2 class="content-title">Mes annonces</h2>
+        <button class="btn btn-primary" (click)="createAnnonce()">
+          <img src="https://cdn-icons-png.flaticon.com/512/1828/1828817.png" alt="Add" class="btn-icon">
+          <span>Créer une annonce</span>
+        </button>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-section">
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label>Rechercher</label>
+            <input 
+              type="text" 
+              [(ngModel)]="searchQuery" 
+              (ngModelChange)="applyFilters()"
+              placeholder="Titre, description, ville...">
+          </div>
+          
+          <div class="filter-group">
+            <label>Type</label>
+            <select [(ngModel)]="filterType" (ngModelChange)="applyFilters()">
+              <option value="">Tous les types</option>
+              <option value="vente">Vente</option>
+              <option value="location">Location</option>
+              <option value="service">Service</option>
+              <option value="emploi">Emploi</option>
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label>Statut</label>
+            <select [(ngModel)]="filterStatus" (ngModelChange)="applyFilters()">
+              <option value="">Tous les statuts</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          
+          <div class="filter-group">
+            <label>Trier par</label>
+            <select [(ngModel)]="sortBy" (ngModelChange)="applyFilters()">
+              <option value="recent">Plus récentes</option>
+              <option value="oldest">Plus anciennes</option>
+              <option value="views">Plus de vues</option>
+              <option value="price-high">Prix décroissant</option>
+              <option value="price-low">Prix croissant</option>
+            </select>
+          </div>
+        </div>
+        
+        <button class="btn btn-secondary btn-reset" (click)="resetFilters()">
+          Réinitialiser
+        </button>
+      </div>
+
+      <!-- Results Count -->
+      <div class="results-count">
+        {{ filteredAnnonces.length }} annonce(s) trouvée(s)
+      </div>
+
+      <!-- Loading State -->
+      <div *ngIf="isLoading" class="loading-grid">
+        <div class="skeleton-card" *ngFor="let item of [1,2,3,4,5,6]"></div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!isLoading && annonces.length === 0" class="empty-state">
+        <div class="empty-state-icon">📝</div>
+        <h3 class="empty-state-title">Aucune annonce</h3>
+        <p class="empty-state-text">Vous n'avez pas encore créé d'annonce. Commencez maintenant !</p>
+        <button class="btn btn-primary btn-large" (click)="createAnnonce()">
+          Créer ma première annonce
+        </button>
+      </div>
+
+      <!-- No Results -->
+      <div *ngIf="!isLoading && annonces.length > 0 && filteredAnnonces.length === 0" class="empty-state">
+        <div class="empty-state-icon">🔍</div>
+        <h3 class="empty-state-title">Aucun résultat</h3>
+        <p class="empty-state-text">Aucune annonce ne correspond à vos critères de recherche.</p>
+        <button class="btn btn-secondary" (click)="resetFilters()">
+          Réinitialiser les filtres
+        </button>
+      </div>
+
+      <!-- Annonces List -->
+      <div class="annonces-grid" *ngIf="!isLoading && filteredAnnonces.length > 0">
+        <div class="annonce-card" *ngFor="let annonce of filteredAnnonces">
+          <div class="annonce-image">
+            <img *ngIf="annonce.images?.length" [src]="annonce.images[0]" [alt]="annonce.titre">
+            <div *ngIf="!annonce.images?.length" class="no-image">📷</div>
+            <div class="status-badge" [class.active]="annonce.statut === 'active'" [class.inactive]="annonce.statut === 'inactive'">
+              {{ annonce.statut === 'active' ? 'Active' : 'Inactive' }}
+            </div>
+          </div>
+          
+          <div class="annonce-info">
+            <div class="annonce-header">
+              <h3 class="annonce-title">{{ annonce.titre }}</h3>
+              <span class="badge" [class.badge-primary]="annonce.type === 'vente'"
+                                  [class.badge-success]="annonce.type === 'location'"
+                                  [class.badge-warning]="annonce.type === 'service'"
+                                  [class.badge-info]="annonce.type === 'emploi'">
+                {{ getTypeIcon(annonce.type) }} {{ getTypeLabel(annonce.type) }}
+              </span>
+            </div>
+            
+            <p class="annonce-description">{{ annonce.description.substring(0, 150) }}...</p>
+            
+            <div class="annonce-meta">
+              <span>👁️ {{ annonce.views || 0 }} vues</span>
+              <span>📅 {{ formatDate(annonce.date || '') }}</span>
+              <span>📍 {{ annonce.ville }}</span>
+              <span *ngIf="annonce.prix">💰 {{ formatPrice(annonce.prix) }}</span>
+            </div>
+          </div>
+          
+          <div class="annonce-actions">
+            <button class="btn btn-sm btn-secondary" (click)="viewAnnonce(annonce.id!)">
+              <img src="https://cdn-icons-png.flaticon.com/512/709/709612.png" alt="View" class="btn-icon-sm">
+              Voir
+            </button>
+            <button class="btn btn-sm btn-warning" (click)="editAnnonce(annonce.id!)">
+              <img src="https://cdn-icons-png.flaticon.com/512/1159/1159633.png" alt="Edit" class="btn-icon-sm">
+              Modifier
+            </button>
+            <button class="btn btn-sm btn-info" (click)="toggleAnnonceStatus(annonce.id!)">
+              <img src="https://cdn-icons-png.flaticon.com/512/5610/5610944.png" alt="Toggle" class="btn-icon-sm">
+              {{ annonce.statut === 'active' ? 'Désactiver' : 'Activer' }}
+            </button>
+            <button class="btn btn-sm btn-danger" 
+                    (click)="deleteAnnonce(annonce.id!)"
+                    [disabled]="isDeleting && deletingId === annonce.id">
+              <img src="https://cdn-icons-png.flaticon.com/512/1214/1214428.png" alt="Delete" class="btn-icon-sm">
+              {{ isDeleting && deletingId === annonce.id ? 'Suppression...' : 'Supprimer' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFIL SECTION -->
+    <div *ngIf="currentSection === 'profil'" class="section">
+      <div class="content-header">
+        <h2 class="content-title">Mon profil</h2>
+      </div>
+      
+      <div class="profile-container">
+        <div class="profile-avatar-section">
+          <div class="profile-avatar-large">{{ getInitials(user.nom) }}</div>
+          <button class="btn btn-secondary">Changer la photo</button>
+        </div>
+        
+        <div class="profile-form">
+          <div class="form-group">
+            <label>Nom complet</label>
+            <input type="text" [(ngModel)]="user.nom" name="nom">
+          </div>
+          
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" [(ngModel)]="user.email" name="email" disabled>
+            <small>L'email ne peut pas être modifié</small>
+          </div>
+          
+          <div class="form-group">
+            <label>Téléphone</label>
+            <input type="tel" [(ngModel)]="user.telephone" name="telephone" placeholder="+237 6XX XX XX XX">
+          </div>
+          
+          <div class="form-group">
+            <label>Ville</label>
+            <input type="text" [(ngModel)]="user.ville" name="ville" placeholder="Bamenda">
+          </div>
+          
+          <div class="form-actions">
+            <button class="btn btn-primary">Enregistrer les modifications</button>
+            <button class="btn btn-warning">Changer le mot de passe</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
